@@ -21,10 +21,10 @@ python = "3.11.*"
 
 [tool.pixi.feature.dev.dependencies]
 git = "*"
-mypy = "*"
 pytest = "*"
 ruff = "*"
 shellcheck = "*"
+ty = "*"
 pyyaml = "*"
 types-pyyaml = "*"
 
@@ -33,7 +33,7 @@ check = { depends-on = ["lint", "typecheck", "test"], description = "Run every c
 fmt = { cmd = "ruff format && ruff check --fix", description = "Format and autofix" }
 lint = { cmd = "ruff format --check && ruff check && shellcheck sync.sh", description = "Check format and lint" }
 test = { cmd = "pytest", description = "Run the test suite", env = { PYTHONWARNDEFAULTENCODING = "1" } }
-typecheck = { cmd = "mypy", description = "Type-check sources and tests" }
+typecheck = { cmd = "ty check", description = "Type-check sources and tests" }
 
 [tool.pixi.environments]
 default = { features = ["dev"] }
@@ -49,6 +49,7 @@ docstring-code-format = true
 [tool.ruff.lint]
 select = [
   "A",    # flake8-builtins
+  "ANN",  # flake8-annotations
   "ARG",  # flake8-unused-arguments
   "B",    # flake8-bugbear
   "BLE",  # flake8-blind-except
@@ -102,12 +103,12 @@ case-sensitive = true
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
-[tool.mypy]
-files = ["src", "tests"]
-mypy_path = "src"
-python_version = "3.11"
-strict = true
-warn_unreachable = true
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.ty.terminal]
+# Warnings (unused ignores, redundant casts) fail the check too.
+error-on-warning = true
 
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib", "--strict-config", "--strict-markers", "-ra"]

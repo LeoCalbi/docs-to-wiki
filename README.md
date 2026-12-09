@@ -111,7 +111,7 @@ It replaces everything in `--out` except `.git`, then lists the pages and images
 
 ## Development
 
-The project uses [pixi](https://pixi.sh): `pixi run check` runs ruff, shellcheck, mypy and pytest. The tests of `sync.sh` push to local bare repositories, so they need no network.
+The project uses [pixi](https://pixi.sh): `pixi run check` runs ruff, shellcheck, ty and pytest. The tests of `sync.sh` push to local bare repositories, so they need no network.
 
 ## License
 
