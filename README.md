@@ -33,7 +33,7 @@ jobs:
   wiki:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: LeoCalbi/docs-to-wiki@v1
 ```
 
@@ -58,7 +58,7 @@ jobs:
     container:
       image: node:24-bookworm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: https://github.com/LeoCalbi/docs-to-wiki@v1
 ```
 
