@@ -1,0 +1,53 @@
+name: docs-to-wiki
+description: Publish the repository's README and docs folder as its wiki, on GitHub or Forgejo
+author: Leonardo Calbi
+branding:
+  icon: book-open
+  color: blue
+
+inputs:
+  token:
+    description: Token that can push to the wiki; the job's own token works on both hosts
+    default: ${{ github.token }}
+  host:
+    description: "github, forgejo, or auto: forgejo when the runner sets FORGEJO_TOKEN"
+    default: auto
+  docs:
+    description: Folder whose Markdown files become pages
+    default: docs
+  readme:
+    description: File that becomes the Home page
+    default: README.md
+  wiki-branch:
+    description: The wiki's branch; empty means its current one, or master (GitHub) or main (Forgejo) for an empty wiki
+    default: ""
+  commit-message:
+    description: Message of the wiki commit; empty means "docs: sync the wiki from <short sha>"
+    default: ""
+  author-name:
+    description: Author of the wiki commit
+    default: docs-to-wiki
+  author-email:
+    description: Author email of the wiki commit
+    default: docs-to-wiki@users.noreply.invalid
+  dry-run:
+    description: "true: build and commit the wiki locally, show the commit, push nothing"
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Sync the wiki
+      shell: bash
+      run: bash "${{ github.action_path }}/sync.sh"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_HOST: ${{ inputs.host }}
+        INPUT_DOCS: ${{ inputs.docs }}
+        INPUT_README: ${{ inputs.readme }}
+        INPUT_WIKI_BRANCH: ${{ inputs.wiki-branch }}
+        INPUT_COMMIT_MESSAGE: ${{ inputs.commit-message }}
+        INPUT_AUTHOR_NAME: ${{ inputs.author-name }}
+        INPUT_AUTHOR_EMAIL: ${{ inputs.author-email }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}

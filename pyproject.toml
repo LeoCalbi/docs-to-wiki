@@ -1,0 +1,115 @@
+[project]
+authors = [{ name = "Leonardo Calbi", email = "leocalbi@gmail.com" }]
+description = "Publish a repository's README and docs folder as its GitHub or Forgejo wiki."
+license = "MIT"
+license-files = ["LICENSE"]
+name = "docs-to-wiki"
+readme = "README.md"
+# The oldest python3 the action meets: Debian bookworm's, in the node images Forgejo runners use.
+requires-python = ">=3.11"
+version = "0.1.0.dev0"
+
+[project.urls]
+repository = "https://github.com/LeoCalbi/docs-to-wiki"
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64"]
+
+[tool.pixi.dependencies]
+python = "3.11.*"
+
+[tool.pixi.feature.dev.dependencies]
+git = "*"
+mypy = "*"
+pytest = "*"
+ruff = "*"
+shellcheck = "*"
+
+[tool.pixi.feature.dev.tasks]
+check = { depends-on = ["lint", "typecheck", "test"], description = "Run every check CI runs" }
+fmt = { cmd = "ruff format && ruff check --fix", description = "Format and autofix" }
+lint = { cmd = "ruff format --check && ruff check && shellcheck sync.sh", description = "Check format and lint" }
+test = { cmd = "pytest", description = "Run the test suite", env = { PYTHONWARNDEFAULTENCODING = "1" } }
+typecheck = { cmd = "mypy", description = "Type-check sources and tests" }
+
+[tool.pixi.environments]
+default = { features = ["dev"] }
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+target-version = "py311"
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = [
+  "A",    # flake8-builtins
+  "ARG",  # flake8-unused-arguments
+  "B",    # flake8-bugbear
+  "BLE",  # flake8-blind-except
+  "C4",   # flake8-comprehensions
+  "C90",  # mccabe
+  "D",    # pydocstyle
+  "DTZ",  # flake8-datetimez
+  "E",    # pycodestyle errors
+  "EM",   # flake8-errmsg
+  "ERA",  # eradicate
+  "F",    # pyflakes
+  "FA",   # flake8-future-annotations
+  "FBT",  # flake8-boolean-trap
+  "FURB", # refurb
+  "G",    # flake8-logging-format
+  "I",    # isort
+  "INP",  # flake8-no-pep420
+  "ISC",  # flake8-implicit-str-concat
+  "LOG",  # flake8-logging
+  "N",    # pep8-naming
+  "PERF", # perflint
+  "PGH",  # pygrep-hooks
+  "PIE",  # flake8-pie
+  "PL",   # pylint
+  "PT",   # flake8-pytest-style
+  "PTH",  # flake8-use-pathlib
+  "Q",    # flake8-quotes
+  "RET",  # flake8-return
+  "RSE",  # flake8-raise
+  "RUF",  # ruff-specific
+  "S",    # flake8-bandit
+  "SIM",  # flake8-simplify
+  "SLF",  # flake8-self
+  "T20",  # flake8-print
+  "TC",   # flake8-type-checking
+  "TID",  # flake8-tidy-imports
+  "TRY",  # tryceratops
+  "UP",   # pyupgrade
+  "W",    # pycodestyle warnings
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["D100", "D101", "D102", "D103", "D104", "INP001", "PLR2004", "S101", "S603", "S607"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.isort]
+case-sensitive = true
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+files = ["src", "tests"]
+mypy_path = "src"
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+
+[tool.pytest.ini_options]
+addopts = ["--import-mode=importlib", "--strict-config", "--strict-markers", "-ra"]
+filterwarnings = ["error"]
+pythonpath = ["src"]
+testpaths = ["tests"]
+xfail_strict = true
