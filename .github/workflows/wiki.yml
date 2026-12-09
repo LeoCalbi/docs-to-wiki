@@ -1,0 +1,22 @@
+# This repository's own wiki, published by the action from this checkout: the README's GitHub usage
+# example, run on the code of the pushed commit.
+name: wiki
+on:
+  push:
+    branches: [main]
+    paths: [README.md, docs/**, action.yml, sync.sh, src/**]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+jobs:
+  wiki:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./
