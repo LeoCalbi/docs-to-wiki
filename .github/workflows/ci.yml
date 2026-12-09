@@ -1,0 +1,39 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          locked: true
+      - run: pixi run --locked check
+
+  # Runs the action itself, as a consumer's workflow would, against a local bare repository standing
+  # in for the wiki: the runner must accept action.yml and sync.sh must push the generated pages.
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create an empty wiki
+        run: |
+          git init --quiet --bare "$RUNNER_TEMP/wiki.git"
+          echo "WIKI_URL=$RUNNER_TEMP/wiki.git" >>"$GITHUB_ENV"
+      - uses: ./
+      - name: Check the pushed pages
+        run: |
+          git -C "$RUNNER_TEMP/wiki.git" ls-tree --name-only master
+          for page in Home.md _Sidebar.md _Footer.md; do
+            git -C "$RUNNER_TEMP/wiki.git" cat-file -e "master:$page" || { echo "::error::$page missing from the wiki"; exit 1; }
+          done
