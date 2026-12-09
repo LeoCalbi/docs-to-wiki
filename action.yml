@@ -22,7 +22,7 @@ inputs:
     description: The wiki's branch; empty means its current one, or master (GitHub) or main (Forgejo) for an empty wiki
     default: ""
   commit-message:
-    description: Message of the wiki commit; empty means "docs: sync the wiki from <short sha>"
+    description: 'Message of the wiki commit; empty means "docs: sync the wiki from <short sha>"'
     default: ""
   author-name:
     description: Author of the wiki commit

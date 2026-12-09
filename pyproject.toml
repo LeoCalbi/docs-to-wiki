@@ -25,6 +25,8 @@ mypy = "*"
 pytest = "*"
 ruff = "*"
 shellcheck = "*"
+pyyaml = "*"
+types-pyyaml = "*"
 
 [tool.pixi.feature.dev.tasks]
 check = { depends-on = ["lint", "typecheck", "test"], description = "Run every check CI runs" }
