@@ -72,13 +72,28 @@ The job's image needs `bash`, `git` and Python 3.11 or newer; the Debian-based `
 | - | - | - |
 | `token` | `${{ github.token }}` | Token that can push to the wiki. The job's own token works on both hosts. |
 | `host` | `auto` | `github`, `forgejo`, or `auto`: Forgejo when the runner sets `FORGEJO_TOKEN`, which only Forgejo does. It decides the shape of code links and an empty wiki's branch. |
-| `docs` | `docs` | Folder whose Markdown files become pages. |
-| `readme` | `README.md` | File that becomes the `Home` page. |
+| `docs` | `docs` | Folder whose Markdown files become pages, relative to the repository root: `wiki`, `handbook`, `docs/user`, or `.` for every Markdown file in the repository. If it does not exist, only the `Home` page is published, with a warning in the log. |
+| `readme` | `README.md` | File that becomes the `Home` page. It may lie inside the docs folder (`wiki/Home.md`); it is then published only once, as `Home`. |
 | `wiki-branch` | empty | The wiki's branch. Empty means the wiki's current branch, or for an empty wiki `master` on GitHub and `main` on Forgejo. |
 | `commit-message` | empty | Message of the wiki commit. Empty means `docs: sync the wiki from` and the short commit hash. |
 | `author-name` | `docs-to-wiki` | Author of the wiki commit. |
 | `author-email` | `docs-to-wiki@users.noreply.invalid` | Author email of the wiki commit. |
 | `dry-run` | `false` | `true` builds and commits the wiki in a temporary clone and prints the commit, without pushing. |
+
+Both paths must stay inside the repository: an absolute path or one with `..` stops the run before anything is pushed.
+
+For a project whose pages live in another folder, set `docs` and match the workflow's `paths` filter to it:
+
+```yaml
+on:
+  push:
+    branches: [main]
+    paths: [README.md, handbook/**]
+# ...
+      - uses: LeoCalbi/docs-to-wiki@v1
+        with:
+          docs: handbook
+```
 
 The concurrency group in the examples keeps two runs from racing; the retry covers the rare case that remains.
 

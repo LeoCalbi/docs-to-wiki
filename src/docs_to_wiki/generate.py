@@ -43,6 +43,10 @@ class NameClashError(ValueError):
     """Two source files map to the same flat page name."""
 
 
+class LayoutError(ValueError):
+    """The docs folder or the README is not a relative path inside the repository."""
+
+
 @dataclass(frozen=True)
 class Host:
     """Where the wiki lives, and how its pages link back to the code.
@@ -110,6 +114,8 @@ def _title(text: str, fallback: str) -> str:
 def collect_pages(root: Path, docs: PurePosixPath, readme: PurePosixPath) -> list[Page]:
     """The pages to publish: the README first, then the docs folder's Markdown files in path order.
 
+    The README is published once, as ``Home``, also when it lies inside the docs folder.
+
     Raises:
         NameClashError: two files would become the same page.
     """
@@ -118,7 +124,7 @@ def collect_pages(root: Path, docs: PurePosixPath, readme: PurePosixPath) -> lis
         sources.append(readme)
     if (root / docs).is_dir():
         found = (PurePosixPath(p.relative_to(root).as_posix()) for p in (root / docs).rglob("*.md"))
-        sources.extend(sorted((p for p in found if _is_visible(p.relative_to(docs))), key=_order))
+        sources.extend(sorted((p for p in found if p != readme and _is_visible(p.relative_to(docs))), key=_order))
     pages: list[Page] = []
     seen: dict[str, PurePosixPath] = {}
     for source in sources:
@@ -275,10 +281,21 @@ def footer(host: Host, sha: str, readme: PurePosixPath, docs: PurePosixPath) -> 
 
 @dataclass(frozen=True)
 class Layout:
-    """Which files of the repository become the wiki: the README as Home, the docs folder's Markdown."""
+    """Which files of the repository become the wiki: the README as Home, the docs folder's Markdown.
+
+    Raises:
+        LayoutError: either path is absolute or climbs out of the repository with ``..``.
+    """
 
     docs: PurePosixPath = DEFAULT_DOCS
     readme: PurePosixPath = DEFAULT_README
+
+    def __post_init__(self) -> None:
+        """Refuse paths outside the repository."""
+        for what, path in (("docs folder", self.docs), ("README", self.readme)):
+            if path.is_absolute() or ".." in path.parts:
+                msg = f"the {what} must be a path inside the repository, not {str(path)!r}"
+                raise LayoutError(msg)
 
 
 DEFAULT_LAYOUT = Layout()

@@ -4,8 +4,11 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
+from docs_to_wiki.__main__ import main
 from docs_to_wiki.generate import (
     Host,
+    Layout,
+    LayoutError,
     NameClashError,
     Rewriter,
     collect_pages,
@@ -257,3 +260,65 @@ def test_generate_is_deterministic(repo: Path, tmp_path: Path) -> None:
     for path in first.rglob("*"):
         if path.is_file():
             assert path.read_bytes() == (second / path.relative_to(first)).read_bytes()
+
+
+def test_generate_from_another_docs_folder(tmp_path: Path) -> None:
+    root, out = tmp_path / "repo", tmp_path / "wiki"
+    write(
+        root,
+        {
+            "README.md": "# Project\n\nRead [setup](handbook/setup.md).\n",
+            "handbook/setup.md": "# Setup\n\nThen [apply](flows/apply.md) or see [the code](../src/main.py).\n",
+            "handbook/flows/apply.md": "# Apply\n",
+            "docs/old.md": "# Not published\n",
+            "src/main.py": "",
+        },
+    )
+    result = generate(root, out, FORGEJO, "abc1234", Layout(docs=PurePosixPath("handbook")))
+    assert [p.name for p in result.pages] == ["Home", "setup", "flows-apply"]
+    assert (out / "Home.md").read_text(encoding="utf-8") == "# Project\n\nRead [setup](setup).\n"
+    setup = (out / "setup.md").read_text(encoding="utf-8")
+    assert setup == "# Setup\n\nThen [apply](flows-apply) or see [the code](../src/branch/main/src/main.py).\n"
+    assert "[Apply](flows-apply)" in (out / "_Sidebar.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("docs", "readme", "files", "expected"),
+    [
+        (".", "README.md", {"README.md": "# P\n", "guide.md": "# G\n"}, ["Home", "guide"]),
+        ("wiki", "wiki/Home.md", {"wiki/Home.md": "# P\n", "wiki/guide.md": "# G\n"}, ["Home", "guide"]),
+    ],
+)
+def test_readme_inside_the_docs_folder_is_published_once(
+    tmp_path: Path, docs: str, readme: str, files: dict[str, str], expected: list[str]
+) -> None:
+    write(tmp_path, files)
+    assert [p.name for p in collect_pages(tmp_path, PurePosixPath(docs), PurePosixPath(readme))] == expected
+
+
+@pytest.mark.parametrize(
+    ("docs", "readme"),
+    [("../docs", "README.md"), ("/srv/docs", "README.md"), ("docs/../../x", "README.md"), ("docs", "../README.md")],
+)
+def test_layout_refuses_paths_outside_the_repository(docs: str, readme: str) -> None:
+    with pytest.raises(LayoutError, match="must be a path inside the repository"):
+        Layout(docs=PurePosixPath(docs), readme=PurePosixPath(readme))
+
+
+def cli(root: Path, out: Path, *extra: str) -> int:
+    base = ["--root", str(root), "--out", str(out), "--host", "forgejo", "--server", "https://git.example.org"]
+    return main([*base, "--repo", "me/repo", "--branch", "main", "--sha", "abc1234", *extra])
+
+
+def test_cli_refuses_a_docs_folder_outside_the_repository(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(tmp_path / "repo", {"README.md": "# P\n"})
+    assert cli(tmp_path / "repo", tmp_path / "wiki", "--docs", "../elsewhere") == 2
+    assert "must be a path inside the repository" in capsys.readouterr().err
+    assert not (tmp_path / "wiki").exists()
+
+
+def test_cli_warns_when_the_docs_folder_is_missing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(tmp_path / "repo", {"README.md": "# P\n", "docs/a.md": "# A\n"})
+    assert cli(tmp_path / "repo", tmp_path / "wiki", "--docs", "wikki") == 0
+    assert "warning: no folder wikki/, so only README.md is published" in capsys.readouterr().err
+    assert sorted(p.name for p in (tmp_path / "wiki").iterdir()) == ["Home.md", "_Footer.md", "_Sidebar.md"]

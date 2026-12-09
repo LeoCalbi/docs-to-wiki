@@ -156,3 +156,12 @@ def test_unreachable_wiki_explains_the_first_page(tmp_path: Path, source: Path, 
     result = sync(source, tmp_path / "missing.git", env, host="github")
     assert result.returncode == 2
     assert "first page is made in the web UI" in result.stderr
+
+
+def test_docs_input_picks_another_folder(tmp_path: Path, source: Path, env: dict[str, str]) -> None:
+    (source / "handbook").mkdir()
+    (source / "handbook/setup.md").write_text("# Setup\n", encoding="utf-8")
+    wiki = bare(tmp_path, env, branch="main")
+    result = sync(source, wiki, env, host="forgejo", docs="handbook")
+    assert result.returncode == 0, result.stderr
+    assert files_on(wiki, "main", env) == ["Home.md", "_Footer.md", "_Sidebar.md", "setup.md"]

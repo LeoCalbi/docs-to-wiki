@@ -11,7 +11,7 @@ import os
 import sys
 from pathlib import Path, PurePosixPath
 
-from docs_to_wiki.generate import Host, Layout, NameClashError, generate
+from docs_to_wiki.generate import Host, Layout, LayoutError, NameClashError, generate
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -40,7 +40,14 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     host = Host(kind=args.host, server=args.server, repo=args.repo, branch=args.branch)
     try:
-        result = generate(args.root, args.out, host, args.sha, Layout(docs=args.docs, readme=args.readme))
+        layout = Layout(docs=args.docs, readme=args.readme)
+    except LayoutError as e:
+        sys.stderr.write(f"docs-to-wiki: {e}\n")
+        return 2
+    if not (args.root / layout.docs).is_dir():
+        sys.stderr.write(f"docs-to-wiki: warning: no folder {layout.docs}/, so only {layout.readme} is published\n")
+    try:
+        result = generate(args.root, args.out, host, args.sha, layout)
     except NameClashError as e:
         sys.stderr.write(f"docs-to-wiki: {e}\n")
         return 1
