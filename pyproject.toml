@@ -7,7 +7,7 @@ name = "docs-to-wiki"
 readme = "README.md"
 # The oldest python3 the action meets: Debian bookworm's, in the node images Forgejo runners use.
 requires-python = ">=3.11"
-version = "0.1.0.dev0"
+version = "1.0.0"
 
 [project.urls]
 repository = "https://github.com/LeoCalbi/docs-to-wiki"

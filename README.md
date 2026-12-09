@@ -111,7 +111,9 @@ It replaces everything in `--out` except `.git`, then lists the pages and images
 
 ## Development
 
-The project uses [pixi](https://pixi.sh): `pixi run check` runs ruff, shellcheck, ty and pytest. The tests of `sync.sh` push to local bare repositories, so they need no network.
+The project uses [pixi](https://pixi.sh): `pixi run check` runs ruff, shellcheck, ty and pytest. The tests of `sync.sh` push to local bare repositories, so they need no network. GitHub Actions runs the same checks on pushes to `main`, pull requests and release tags, and runs the action itself against a local bare repository.
+
+A release sets `version` in `pyproject.toml`, then tags that commit `vX.Y.Z` and moves the major tag `vX` to it. CI fails a `vX.Y.Z` tag that does not match `pyproject.toml`.
 
 ## License
 
